@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KT 콘텐츠페이 할인 계산기 · 7/9 기준</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  :root{
+    --ink:#0C1826;--ink2:#122539;--card:#16293F;--line:#284159;
+    --teal:#2FD3C0;--teal-d:#17A99A;--amber:#F5B948;--coral:#FF6E6E;
+    --tx:#E9F1F8;--tx-dim:#9DB2C6;--tx-mute:#6E869C;--good:#3FD08B;
+    --goog:#7CC96B;--goog-bg:rgba(124,201,107,.14);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+    background:radial-gradient(1200px 600px at 20% -10%,#1B3350 0%,var(--ink) 55%) fixed;
+    color:var(--tx);line-height:1.5;min-height:100vh;padding:24px 16px 60px}
+  .mono{font-family:'Space Grotesk',ui-monospace,monospace;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .wrap{max-width:1080px;margin:0 auto}
+  header.hero{margin-bottom:22px}
+  .eyebrow{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--teal);font-weight:700}
+  h1{font-size:clamp(24px,4vw,34px);font-weight:700;margin:6px 0 4px;letter-spacing:-.02em}
+  h1 .accent{color:var(--teal)}
+  .sub{color:var(--tx-dim);font-size:14px}
+  .datepill{display:inline-block;margin-top:10px;font-size:12px;color:var(--tx-dim);
+    border:1px solid var(--line);border-radius:999px;padding:4px 12px}
+  .datepill b{color:var(--tx)}
+  .grid{display:grid;grid-template-columns:1.15fr .85fr;gap:18px;align-items:start}
+  @media(max-width:840px){.grid{grid-template-columns:1fr}}
+  .card{background:linear-gradient(180deg,var(--card),var(--ink2));border:1px solid var(--line);
+    border-radius:16px;padding:18px}
+  .card h2{font-size:13px;letter-spacing:.04em;color:var(--tx-dim);font-weight:600;
+    text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+  .card h2::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--teal)}
+  .card h2 .note{margin-left:auto;font-size:11px;color:var(--tx-mute);text-transform:none;letter-spacing:0;font-weight:400}
+
+  .toggles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:480px){.toggles{grid-template-columns:1fr}}
+  .tg{display:flex;align-items:center;justify-content:space-between;gap:10px;
+    background:#0F2033;border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;user-select:none}
+  .tg:hover{border-color:#37587a}
+  .tg .lab{font-size:13px;font-weight:600}
+  .tg .hint{font-size:11px;color:var(--tx-mute);margin-top:2px}
+  .sw{position:relative;width:40px;height:23px;border-radius:999px;background:#2A3F55;flex:0 0 auto;transition:.18s}
+  .sw::after{content:"";position:absolute;top:2.5px;left:2.5px;width:18px;height:18px;border-radius:50%;background:#8299B0;transition:.18s}
+  .tg.on .sw{background:linear-gradient(90deg,var(--teal-d),var(--teal))}
+  .tg.on .sw::after{left:19.5px;background:#04121C}
+  .tg.on .lab{color:var(--teal)}
+  .tg.gg.on .sw{background:linear-gradient(90deg,#9B6BD6,#C08CF0)}
+  .tg.gg.on .lab{color:#C9A6F0}
+
+  /* catalog */
+  .grp{margin-top:6px}
+  .grp+.grp{margin-top:16px}
+  .grphead{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--teal);
+    letter-spacing:.02em;padding:0 2px 6px;border-bottom:1px solid #1E344A}
+  .grphead .cnt{color:var(--tx-mute);font-weight:500}
+  .item{display:grid;grid-template-columns:24px 1fr auto auto;gap:11px;align-items:center;padding:9px 2px;
+    border-bottom:1px solid #16283b;cursor:pointer}
+  .item:hover{background:#0F2033}
+  .item.on{background:rgba(47,211,192,.06)}
+  .item .nm{font-size:14px}
+  .item.on .nm{color:var(--tx);font-weight:600}
+  .item:not(.on) .nm{color:var(--tx-dim)}
+  .item .pr{font-family:'Space Grotesk',monospace;font-variant-numeric:tabular-nums;font-size:13.5px;font-weight:600;text-align:right}
+  .badge{font-size:10.5px;padding:2px 7px;border-radius:999px;white-space:nowrap}
+  .badge.g{color:var(--goog);background:var(--goog-bg)}
+  .badge.o{color:var(--tx-mute);background:#0F2033;border:1px solid var(--line)}
+  .chk{appearance:none;width:22px;height:22px;border-radius:7px;border:2px solid #3A5876;
+    background:#0F2033;cursor:pointer;position:relative;transition:.12s}
+  .chk:checked{background:linear-gradient(135deg,var(--teal),var(--teal-d));border-color:var(--teal)}
+  .chk:checked::after{content:"";position:absolute;left:6px;top:2px;width:5px;height:10px;
+    border:solid #04121C;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+
+  details.custom{margin-top:16px;border-top:1px dashed #2b445d;padding-top:12px}
+  details.custom summary{cursor:pointer;font-size:12.5px;color:var(--tx-dim);font-weight:600;list-style:none}
+  details.custom summary::-webkit-details-marker{display:none}
+  details.custom summary::before{content:"+ ";color:var(--teal)}
+  details.custom[open] summary::before{content:"− "}
+  .crow{display:grid;grid-template-columns:24px 1fr 100px 92px 28px;gap:8px;align-items:center;margin-top:10px}
+  .crow input,.crow select{width:100%;background:#0F2033;border:1px solid var(--line);color:var(--tx);
+    border-radius:8px;padding:7px 9px;font-size:13px;font-family:inherit}
+  .crow input.amt{text-align:right;font-family:'Space Grotesk',monospace}
+  .crow input:focus,.crow select:focus{outline:none;border-color:var(--teal)}
+  .del{background:none;border:none;color:var(--tx-mute);cursor:pointer;font-size:18px;padding:2px}
+  .del:hover{color:var(--coral)}
+  .addbtn{margin-top:10px;background:#0F2033;border:1px dashed #3A5876;color:var(--teal);
+    border-radius:10px;padding:9px;width:100%;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer}
+  .addbtn:hover{background:#122a41;border-color:var(--teal)}
+
+  .rescard{position:sticky;top:20px}
+  .effwrap{text-align:center;padding:6px 0 14px;border-bottom:1px solid var(--line);margin-bottom:14px}
+  .effwrap .k{font-size:12px;color:var(--tx-dim);letter-spacing:.03em}
+  .effnum{font-size:clamp(42px,9vw,58px);font-weight:700;line-height:1;margin:4px 0}
+  .effnum .pct{font-size:.5em;color:var(--tx-dim);font-weight:600}
+  .effbar{height:8px;background:#0F2033;border-radius:999px;overflow:hidden;margin-top:6px}
+  .effbar>i{display:block;height:100%;background:linear-gradient(90deg,var(--teal-d),var(--teal));width:0;transition:.25s}
+  .line{display:flex;justify-content:space-between;align-items:baseline;padding:7px 0;font-size:14px}
+  .line .l{color:var(--tx-dim)}
+  .line .v{font-family:'Space Grotesk',monospace;font-variant-numeric:tabular-nums;font-weight:600}
+  .line.sub .l{padding-left:12px;color:var(--tx-mute);font-size:13px}
+  .line.total{border-top:1px solid var(--line);margin-top:6px;padding-top:12px}
+  .line.total .l{color:var(--tx);font-weight:700;font-size:15px}
+  .line.total .v{color:var(--teal);font-size:22px;font-weight:700}
+  .line.net .v{font-size:18px}
+  .zero{color:var(--tx-mute)!important}
+  canvas{width:100%;height:200px;display:block;border-radius:10px;background:#0C1B2C;border:1px solid var(--line)}
+  .caption{font-size:11px;color:var(--tx-mute);margin-top:6px;text-align:center}
+  .banner{border-radius:12px;padding:11px 13px;font-size:13px;margin-top:14px;display:none;gap:9px;align-items:flex-start}
+  .banner.show{display:flex}
+  .banner.hint{background:rgba(245,185,72,.12);border:1px solid rgba(245,185,72,.4);color:#FBD98A}
+  .banner.warn{background:rgba(255,110,110,.1);border:1px solid rgba(255,110,110,.38);color:#FFB1B1}
+  .banner .ic{font-size:15px;flex:0 0 auto}
+  .notes{margin-top:22px}
+  .notes .card h2::before{background:var(--amber)}
+  .notes ul{list-style:none;font-size:12.5px;color:var(--tx-dim)}
+  .notes li{padding:5px 0 5px 18px;position:relative}
+  .notes li::before{content:"·";position:absolute;left:4px;color:var(--teal);font-weight:700}
+  footer{margin-top:26px;text-align:center;font-size:11px;color:var(--tx-mute)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="eyebrow">KT 콘텐츠페이 · 7월 할인</div>
+    <h1>담은 상품, <span class="accent">얼마나 할인</span>될까</h1>
+    <p class="sub">살 상품을 체크하면 누적 합산 기준으로 총액·할인·효율을 바로 계산해요.</p>
+    <span class="datepill">기준일 <b>2026-07-09</b> · 구글 5% 포함 마지막날</span>
+  </header>
+
+  <div class="grid">
+    <div>
+      <div class="card" style="margin-bottom:18px">
+        <h2>할인 조건</h2>
+        <div class="toggles" id="toggles"></div>
+      </div>
+      <div class="card">
+        <h2>상품 담기 <span class="note">라이브 판매 상품 · 체크만 하면 합산</span></h2>
+        <div id="catalog"></div>
+        <details class="custom">
+          <summary>목록에 없는 상품 직접 추가</summary>
+          <div id="customRows"></div>
+          <button class="addbtn" id="add">+ 직접 입력 추가</button>
+        </details>
+      </div>
+    </div>
+
+    <div>
+      <div class="card rescard">
+        <h2>계산 결과</h2>
+        <div class="effwrap">
+          <div class="k">실 할인 효율</div>
+          <div class="effnum mono"><span id="eff">0.0</span><span class="pct">%</span></div>
+          <div class="effbar"><i id="effbar"></i></div>
+        </div>
+        <div class="line"><span class="l">선택 합계</span><span class="v mono" id="total">0원</span></div>
+        <div class="line sub"><span class="l">└ 구글플레이 분</span><span class="v mono" id="gtotal">0원</span></div>
+        <div class="line"><span class="l">25% 특별 할인</span><span class="v mono" id="d25">0원</span></div>
+        <div class="line"><span class="l">미리납부 추가</span><span class="v mono" id="dpre">0원</span></div>
+        <div class="line"><span class="l">첫 결제 혜택</span><span class="v mono" id="dfirst">0원</span></div>
+        <div class="line"><span class="l">구글플레이 5%</span><span class="v mono" id="dgoogle">0원</span></div>
+        <div class="line total"><span class="l">총 할인액</span><span class="v mono" id="disc">0원</span></div>
+        <div class="line net"><span class="l">실 부담액</span><span class="v mono" id="net">0원</span></div>
+        <div class="banner hint" id="hintBanner"><span class="ic">💡</span><span id="hintText"></span></div>
+        <div class="banner warn" id="warnBanner"><span class="ic">⚠️</span><span>구글 5% ↔ 25% 중복 여부는 KT 공지에 없어요. 켜면 값이 낙관적일 수 있으니 참고만 하고 명세서로 확인하세요.</span></div>
+        <div style="margin-top:16px">
+          <canvas id="curve"></canvas>
+          <div class="caption">결제 금액별 할인 효율 · 파란 점이 지금 내 위치 (구글 5% 제외 기준)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="notes"><div class="card">
+    <h2>알아둘 점</h2>
+    <ul>
+      <li><b>상품/가격은 관리자가 라이브 기준으로 채운 카탈로그</b>예요. 실제 스토어 가격과 다르면 목록을 갱신해야 해요.</li>
+      <li>할인은 개별 상품이 아니라 <b>기간 내 누적 합산</b> 기준. (10만+10만+10만 = 30만 → 25% 구간)</li>
+      <li>25%는 전체 합계, 구글 5%는 <b>구글플레이 결제분</b>에만 적용.</li>
+      <li>미리납부 5만원은 70만원 <b>초과</b>(700,001원↑)부터. 첫 결제 혜택은 26년 4~6월 결제이력 없는 사람만.</li>
+      <li>실제 할인은 KT 명세서(8~9월) 반영 기준. 참고용 비공식 계산기예요.</li>
+    </ul>
+  </div></div>
+  <footer>계산 근거: 카페 「[KT 콘텐츠 페이] 7월 1주차 할인 종합」 · 참고용 비공식 계산기</footer>
+</div>
+
+<script>
+const CAP_FIRST=3000;
+/* ── 라이브 상품 카탈로그: 여기만 수정하면 화면 갱신 (가격은 예시, 실제값으로 교체) ── */
+const CATALOG=[
+  {group:'이벤트 상점 (WAVE TO YOU)', items:[
+    {name:'특수 모집 패키지 Ⅰ', price:30000, market:'구글플레이'},
+    {name:'특수 모집 패키지 Ⅱ', price:85000, market:'구글플레이'},
+    {name:'특수 모집 패키지 Ⅲ', price:149000, market:'구글플레이'},
+    {name:'베이직 키트 세트', price:15000, market:'구글플레이'},
+    {name:'코어 더스트 컬렉션 세트', price:30000, market:'구글플레이'},
+    {name:'컴퍼니 기프트 세트', price:45000, market:'구글플레이'},
+    {name:'마스터스 커스텀 세트', price:45000, market:'구글플레이'},
+    {name:'마스터스 모듈 세트', price:45000, market:'구글플레이'},
+    {name:'어드밴스드 모듈+ 세트', price:85000, market:'구글플레이'},
+    {name:'백업 마스터 세트', price:85000, market:'구글플레이'},
+    {name:'셀렉팅 그로우 Ⅰ', price:85000, market:'구글플레이'},
+    {name:'셀렉팅 그로우 Ⅱ', price:149000, market:'구글플레이'},
+  ]},
+  {group:'커스텀 패키지', items:[
+    {name:'커스텀 패키지 Ⅰ', price:30000, market:'구글플레이'},
+    {name:'커스텀 패키지 Ⅱ', price:85000, market:'구글플레이'},
+    {name:'커스텀 패키지 Ⅲ', price:149000, market:'구글플레이'},
+  ]},
+  {group:'스텝업 패키지', items:[
+    {name:'스텝업 STEP 2', price:7500, market:'구글플레이'},
+    {name:'스텝업 STEP 5', price:30000, market:'구글플레이'},
+    {name:'스텝업 STEP 8', price:30000, market:'구글플레이'},
+    {name:'스텝업 STEP 11', price:45000, market:'구글플레이'},
+    {name:'스텝업 STEP 14', price:85000, market:'구글플레이'},
+  ]},
+  {group:'일일 팩', items:[
+    {name:'몰드 팩', price:1500, market:'구글플레이'},
+    {name:'코어 더스트 팩', price:7500, market:'구글플레이'},
+    {name:'크레디트 팩', price:7500, market:'구글플레이'},
+    {name:'배틀 데이터 팩', price:7500, market:'구글플레이'},
+    {name:'모듈 오버 부스트 팩', price:7500, market:'구글플레이'},
+    {name:'스킬 부스트 팩 Ⅰ', price:7500, market:'구글플레이'},
+    {name:'스킬 부스트 팩 Ⅱ', price:15000, market:'구글플레이'},
+    {name:'마스터스 기프트 팩', price:30000, market:'구글플레이'},
+    {name:'퍼펙트 부스트 팩', price:30000, market:'구글플레이'},
+  ]},
+  {group:'주간 세트', items:[
+    {name:'몰드 세트', price:7500, market:'구글플레이'},
+    {name:'니케 그로우 업 Ⅰ', price:7500, market:'구글플레이'},
+    {name:'니케 그로우 업 Ⅱ', price:15000, market:'구글플레이'},
+    {name:'크레디트+ 세트', price:15000, market:'구글플레이'},
+    {name:'코어 더스트 세트', price:23000, market:'구글플레이'},
+    {name:'배틀 데이터 세트', price:30000, market:'구글플레이'},
+    {name:'테크니컬 셀렉트 세트', price:30000, market:'구글플레이'},
+    {name:'모듈 오버 부스트 세트', price:85000, market:'구글플레이'},
+    {name:'니케 그로우 업 Ⅳ', price:85000, market:'구글플레이'},
+  ]},
+  {group:'월간 패키지', items:[
+    {name:'대원 모집 패키지 Ⅰ', price:23000, market:'구글플레이'},
+    {name:'니케 더블 업 패키지', price:30000, market:'구글플레이'},
+    {name:'대원 모집 패키지 Ⅱ', price:30000, market:'구글플레이'},
+    {name:'마스터스 부스트 패키지', price:45000, market:'구글플레이'},
+    {name:'대원 모집 패키지 Ⅲ', price:85000, market:'구글플레이'},
+    {name:'커스텀 모듈 디벨롭 패키지', price:149000, market:'구글플레이'},
+    {name:'대원 모집 패키지 Ⅳ', price:149000, market:'구글플레이'},
+    {name:'테크니컬 부스트', price:149000, market:'구글플레이'},
+  ]},
+  {group:'월정액 (30 DAY)', items:[
+    {name:'30 DAY 보급품', price:7500, market:'구글플레이'},
+    {name:'30 DAY 성장 보급품', price:23000, market:'구글플레이'},
+  ]},
+  {group:'코스튬', items:[
+    {name:'코스튬 픽업 (10연)', price:90000, market:'구글플레이'},
+  ]},
+  {group:'시즌 패스', items:[
+    {name:'Sea Lizzie Pass (티아 스킨 패스)', price:30000, market:'구글플레이'},
+    {name:'MISSION PASS SEASON 45 (나가 스킨 패스)', price:30000, market:'구글플레이'},
+  ]},
+  {group:'쥬얼 팩', items:[
+    {name:'320 쥬얼', price:7500, market:'구글플레이'},
+    {name:'720 쥬얼', price:15000, market:'구글플레이'},
+    {name:'1500 쥬얼', price:30000, market:'구글플레이'},
+    {name:'2300 쥬얼', price:45000, market:'구글플레이'},
+    {name:'4200 쥬얼', price:85000, market:'구글플레이'},
+    {name:'6200 쥬얼', price:119000, market:'구글플레이'},
+  ]},
+];
+/* ──────────────────────────────────────────────────────────── */
+
+const toggleDefs=[
+  {key:'p25',lab:'25% 특별 할인',hint:'10만↑ 10% / 30만↑ 25%, 최대 50만',on:true},
+  {key:'prepay',lab:'미리납부 추가',hint:'70만원 초과 시 +5만원',on:true},
+  {key:'first',lab:'첫 결제 혜택',hint:'4~6월 결제이력 없어야 · 최대 3천원',on:false},
+  {key:'google',lab:'구글플레이 5%',hint:'구글 결제분 · 1천원+30만↑ 5%',on:false,gg:true},
+];
+const state={toggles:{p25:true,prepay:true,first:false,google:false}, catalog:[], custom:[]};
+CATALOG.forEach(g=>g.items.forEach(it=>state.catalog.push({...it,checked:false})));
+const won=n=>Math.round(n).toLocaleString('ko-KR')+'원';
+
+function d25(t){if(t<100000)return 0;if(t<300000)return t*0.1;return Math.min(t*0.25,500000);}
+function effAt(x,tg){if(x<=0)return 0;let d=(tg.p25?d25(x):0)+(tg.prepay&&x>700000?50000:0)+(tg.first?Math.min(x,CAP_FIRST):0);return d/x;}
+function selected(){return [...state.catalog,...state.custom].filter(i=>i.checked);}
+function calc(){
+  const sel=selected();
+  const total=sel.reduce((s,i)=>s+(+i.price||+i.amount||0),0);
+  const g=sel.filter(i=>i.market==='구글플레이').reduce((s,i)=>s+(+i.price||+i.amount||0),0);
+  const t=state.toggles;
+  const a25=t.p25?d25(total):0, aPre=(t.prepay&&total>700000)?50000:0;
+  const aFirst=t.first?Math.min(total,CAP_FIRST):0;
+  const aG=t.google?(Math.min(g,1000)+(g>=300000?Math.min(g*0.05,100000):0)):0;
+  const disc=a25+aPre+aFirst+aG;
+  return {total,g,a25,aPre,aFirst,aG,disc,net:Math.max(total-disc,0),eff:total?disc/total:0};
+}
+function renderToggles(){
+  const box=document.getElementById('toggles');box.innerHTML='';
+  toggleDefs.forEach(def=>{
+    const on=state.toggles[def.key];const el=document.createElement('div');
+    el.className='tg'+(on?' on':'')+(def.gg?' gg':'');
+    el.innerHTML=`<div><div class="lab">${def.lab}</div><div class="hint">${def.hint}</div></div><div class="sw"></div>`;
+    el.onclick=()=>{state.toggles[def.key]=!state.toggles[def.key];render();};
+    box.appendChild(el);
+  });
+}
+function renderCatalog(){
+  const box=document.getElementById('catalog');box.innerHTML='';let ci=0;
+  CATALOG.forEach(g=>{
+    const wrap=document.createElement('div');wrap.className='grp';
+    let rows='';
+    g.items.forEach(()=>{
+      const it=state.catalog[ci];const idx=ci;
+      const badge=it.market==='구글플레이'?'<span class="badge g">구글</span>':'<span class="badge o">기타</span>';
+      rows+=`<div class="item${it.checked?' on':''}" data-i="${idx}">
+        <input type="checkbox" class="chk" ${it.checked?'checked':''}>
+        <span class="nm">${it.name}</span>
+        <span class="pr">${(+it.price).toLocaleString('ko-KR')}원</span>
+        ${badge}</div>`;
+      ci++;
+    });
+    wrap.innerHTML=`<div class="grphead">${g.group} <span class="cnt">· ${g.items.length}</span></div>${rows}`;
+    box.appendChild(wrap);
+  });
+  box.querySelectorAll('.item').forEach(row=>{
+    const i=+row.dataset.i;
+    row.onclick=e=>{ if(e.target.tagName!=='INPUT'){state.catalog[i].checked=!state.catalog[i].checked;}
+      else{state.catalog[i].checked=e.target.checked;} render(); };
+  });
+}
+function renderCustom(){
+  const box=document.getElementById('customRows');box.innerHTML='';
+  state.custom.forEach((it,idx)=>{
+    const row=document.createElement('div');row.className='crow';
+    row.innerHTML=`<input type="checkbox" class="chk" ${it.checked?'checked':''}>
+      <input type="text" class="nm" value="${(it.name||'').replace(/"/g,'&quot;')}" placeholder="상품명">
+      <input type="text" inputmode="numeric" class="amt" value="${(+it.amount||0).toLocaleString('ko-KR')}">
+      <select class="mk"><option ${it.market==='구글플레이'?'selected':''}>구글플레이</option><option ${it.market==='기타'?'selected':''}>기타</option></select>
+      <button class="del">×</button>`;
+    row.querySelector('.chk').onchange=e=>{it.checked=e.target.checked;render();};
+    row.querySelector('.nm').oninput=e=>{it.name=e.target.value;};
+    const a=row.querySelector('.amt');
+    a.oninput=e=>{it.amount=+e.target.value.replace(/[^0-9]/g,'')||0;renderResult();drawCurve();};
+    a.onblur=e=>{e.target.value=(+it.amount||0).toLocaleString('ko-KR');};
+    row.querySelector('.mk').onchange=e=>{it.market=e.target.value;render();};
+    row.querySelector('.del').onclick=()=>{state.custom.splice(idx,1);render();};
+    box.appendChild(row);
+  });
+}
+function renderResult(){
+  const r=calc();
+  const setv=(id,val,zero)=>{const el=document.getElementById(id);el.textContent=won(val);el.classList.toggle('zero',zero&&val===0);};
+  document.getElementById('total').textContent=won(r.total);
+  document.getElementById('gtotal').textContent=won(r.g);
+  setv('d25',r.a25,true);setv('dpre',r.aPre,true);setv('dfirst',r.aFirst,true);setv('dgoogle',r.aG,true);
+  document.getElementById('disc').textContent=won(r.disc);
+  document.getElementById('net').textContent=won(r.net);
+  document.getElementById('eff').textContent=(r.eff*100).toFixed(1);
+  document.getElementById('effbar').style.width=Math.min(r.eff/0.35*100,100)+'%';
+  const hb=document.getElementById('hintBanner'),ht=document.getElementById('hintText');let hint='';
+  if(r.total===0)hint='';
+  else if(r.total>=630000&&r.total<=700000)hint='70만원+1원 넘기면 미리납부 5만원! 어차피 살 게 있으면 지금 넘기는 게 이득이에요.';
+  else if(r.total>2000000)hint='25% 상한(50만원) 도달 — 더 담아도 효율은 오히려 떨어져요.';
+  else if(r.total>700000&&r.total<1000000)hint='효율 정점 구간(70만+1원)을 막 지났어요. 지금이 가성비 좋은 편.';
+  if(hint){ht.textContent=hint;hb.classList.add('show');}else hb.classList.remove('show');
+  document.getElementById('warnBanner').classList.toggle('show',state.toggles.google);
+}
+function drawCurve(){
+  const cv=document.getElementById('curve');const dpr=window.devicePixelRatio||1;
+  const w=cv.clientWidth,h=200;cv.width=w*dpr;cv.height=h*dpr;
+  const ctx=cv.getContext('2d');ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);
+  const padL=44,padR=14,padT=14,padB=26,X0=padL,X1=w-padR,Y0=h-padB,Y1=padT;
+  const maxX=3000000,maxY=0.35,tg=state.toggles;
+  const px=v=>X0+(v/maxX)*(X1-X0),py=v=>Y0-(v/maxY)*(Y0-Y1);
+  ctx.font='10px Space Grotesk, monospace';ctx.fillStyle='#5A7188';ctx.strokeStyle='#1C3247';ctx.lineWidth=1;
+  [0,0.1,0.2,0.3].forEach(v=>{const y=py(v);ctx.beginPath();ctx.moveTo(X0,y);ctx.lineTo(X1,y);ctx.stroke();ctx.fillText((v*100)+'%',6,y+3);});
+  [[0,'0'],[700000,'70만'],[1500000,'150만'],[3000000,'300만']].forEach(([v,l])=>{ctx.fillText(l,px(v)-8,h-8);});
+  ctx.strokeStyle='#2FD3C0';ctx.lineWidth=2;ctx.beginPath();let st=false;
+  for(let x=1000;x<=maxX;x+=1000){const y=py(Math.min(effAt(x,tg),maxY));if(!st){ctx.moveTo(px(x),y);st=true;}else ctx.lineTo(px(x),y);}ctx.stroke();
+  const r=calc();
+  if(r.total>0){const cx=px(Math.min(r.total,maxX)),cy=py(Math.min(effAt(r.total,tg),maxY));
+    ctx.strokeStyle='rgba(96,165,250,.4)';ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(cx,Y0);ctx.lineTo(cx,cy);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#60A5FA';ctx.beginPath();ctx.arc(cx,cy,5,0,7);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();}
+}
+function render(){renderToggles();renderCatalog();renderCustom();renderResult();drawCurve();}
+document.getElementById('add').onclick=()=>{state.custom.push({name:'',amount:0,market:'구글플레이',checked:true});render();};
+window.addEventListener('resize',drawCurve);
+render();
+</script>
+</body>
+</html>
